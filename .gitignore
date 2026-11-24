@@ -1,0 +1,15 @@
+# Secrets
+.env
+**/.env
+
+# Build output
+backend/target/
+frontend/dist/
+frontend/node_modules/
+
+# Editors and OS
+.idea/
+.vscode/
+*.log
+.DS_Store
+Thumbs.db

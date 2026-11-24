@@ -1,0 +1,32 @@
+package com.eventcheckin.shared.config;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+
+/**
+ * Attendee pages and APIs are public. Everything under /api/staff/** needs a signed-in
+ * staff user, checked on the server. (Sign-in itself is added in the auth slice.)
+ */
+@Configuration
+public class SecurityConfig {
+
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        http
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers("/api/staff/**").authenticated()
+                .anyRequest().permitAll())
+            .httpBasic(basic -> basic.disable())
+            .formLogin(form -> form.disable());
+        return http.build();
+    }
+}

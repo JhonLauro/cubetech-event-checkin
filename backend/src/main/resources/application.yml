@@ -1,0 +1,28 @@
+spring:
+  application:
+    name: event-checkin
+  config:
+    # Local secrets live in backend/.env (never committed). See .env.example.
+    import: optional:file:.env[.properties]
+  datasource:
+    url: ${DB_URL:}
+    username: ${DB_USERNAME:}
+    password: ${DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+
+server:
+  port: ${PORT:8080}
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
