@@ -13,3 +13,6 @@ frontend/node_modules/
 *.log
 .DS_Store
 Thumbs.db
+
+# Local tool settings
+.claude/

@@ -81,6 +81,18 @@ public class Event {
         this.endsAt = endsAt;
     }
 
+    /** Staff edit. The caller validates times and capacity first. */
+    void update(String title, String description, String venue, Instant startsAt, Instant endsAt,
+                int capacity, EventStatus status) {
+        this.title = title;
+        this.description = description;
+        this.venue = venue;
+        this.startsAt = startsAt;
+        this.endsAt = endsAt;
+        this.capacity = capacity;
+        this.status = status;
+    }
+
     public Long getId() { return id; }
     public String getCodePrefix() { return codePrefix; }
     public String getTitle() { return title; }

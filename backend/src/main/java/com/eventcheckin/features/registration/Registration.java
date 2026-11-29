@@ -74,6 +74,19 @@ public class Registration {
         this.checkedInBy = staffUserId;
     }
 
+    /** Moves a waitlisted person to a confirmed spot. */
+    void promote(Instant at) {
+        this.status = RegistrationStatus.CONFIRMED;
+        this.promotedAt = at;
+    }
+
+    /** Reverses a mistaken check-in so the ticket can be scanned again. */
+    void undoCheckIn() {
+        this.status = RegistrationStatus.CONFIRMED;
+        this.checkedInAt = null;
+        this.checkedInBy = null;
+    }
+
     public Long getId() { return id; }
     public Long getEventId() { return eventId; }
     public String getFullName() { return fullName; }

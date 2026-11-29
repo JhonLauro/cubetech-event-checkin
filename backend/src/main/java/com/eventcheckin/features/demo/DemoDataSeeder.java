@@ -110,7 +110,7 @@ public class DemoDataSeeder implements ApplicationRunner {
                 "A meetup for Cebu developers: short talks on web, mobile and cloud, "
                         + "then open networking. Bring your laptop and your questions.",
                 "Ayala Center Cebu, Function Room 2",
-                at(today, 9, 0), at(today, 21, 0), 30, EventStatus.PUBLISHED));
+                at(today, 8, 0), at(today, 23, 30), 30, EventStatus.PUBLISHED));
         addConfirmed(meetup, "Maria Santos", "maria.santos@example.com", "09171234501");
         addConfirmed(meetup, "Paolo Reyes", "paolo.reyes@example.com", "09171234502");
         addConfirmed(meetup, "Andrea Lim", "andrea.lim@example.com", "09171234503");
