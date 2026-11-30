@@ -14,7 +14,10 @@ export default function Layout() {
     <>
       <header className="site-header">
         <div className="container site-header__inner">
-          <Link to="/" className="brand"><span className="brand__mark" aria-hidden="true">C</span>Cebu Events</Link>
+          <Link to="/" className="brand">
+            <img src="/logo.svg" alt="" className="brand__logo" width="30" height="30" aria-hidden="true" />
+            <span>Gate<span className="brand__accent">Pass</span></span>
+          </Link>
           <nav className="site-nav" aria-label="Main">
             {staff ? (
               <>

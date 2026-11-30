@@ -43,9 +43,10 @@ export default function TicketPage() {
 
   return (
     <section className="narrow">
+      <Link to="/" className="back-link">← All events</Link>
       {state?.justRegistered && ticket.status === 'CONFIRMED' && (
         <p className="alert alert--success" role="status">
-          You're registered! Show this QR code at the door. Save your ticket code to find it again later.
+          You're registered! Screenshot this QR code or save your ticket code — you'll need it at the door or to find your ticket again later.
         </p>
       )}
       {message && <p className={`alert alert--${message.tone}`} role="status">{message.text}</p>}

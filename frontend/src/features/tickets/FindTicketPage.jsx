@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../../shared/api.js'
 import TextField from '../../shared/TextField.jsx'
 
@@ -41,6 +41,7 @@ export default function FindTicketPage() {
 
   return (
     <section className="narrow">
+      <Link to="/" className="back-link">← All events</Link>
       <h1>Find my ticket</h1>
       <p className="muted">Enter your ticket code and the email or mobile number you registered with.</p>
 

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import TextField from '../../shared/TextField.jsx'
 import { useAuth } from './authContext.js'
 
@@ -48,19 +48,22 @@ export default function StaffLoginPage() {
 
   return (
     <section className="narrow">
-      <h1>Staff sign-in</h1>
-      <p className="muted">For organizers and door staff.</p>
-      {message && <p className="alert alert--error" role="alert">{message}</p>}
+      <Link to="/" className="back-link">← All events</Link>
+      <div className="card">
+        <h1>Staff sign-in</h1>
+        <p className="muted">For organizers and door staff.</p>
+        {message && <p className="alert alert--error" role="alert">{message}</p>}
 
-      <form onSubmit={handleSubmit} noValidate className="form">
-        <TextField id="username" label="Username" autoComplete="username" autoCapitalize="none"
-          spellCheck={false} value={form.username} onChange={update('username')} error={errors.username} />
-        <TextField id="password" label="Password" type="password" autoComplete="current-password"
-          value={form.password} onChange={update('password')} error={errors.password} />
-        <button type="submit" className="button button--primary button--block" disabled={signingIn}>
-          {signingIn ? 'Signing in…' : 'Sign in'}
-        </button>
-      </form>
+        <form onSubmit={handleSubmit} noValidate className="form">
+          <TextField id="username" label="Username" autoComplete="username" autoCapitalize="none"
+            spellCheck={false} value={form.username} onChange={update('username')} error={errors.username} />
+          <TextField id="password" label="Password" type="password" autoComplete="current-password"
+            value={form.password} onChange={update('password')} error={errors.password} />
+          <button type="submit" className="button button--primary button--block" disabled={signingIn}>
+            {signingIn ? 'Signing in…' : 'Sign in'}
+          </button>
+        </form>
+      </div>
     </section>
   )
 }
