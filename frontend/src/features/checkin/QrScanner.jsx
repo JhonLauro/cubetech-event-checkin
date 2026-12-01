@@ -94,22 +94,33 @@ export default function QrScanner({ onScan, paused }) {
     }
   }, [active])
 
+  const statusTone = !active ? 'standby' : paused ? 'paused' : 'live'
+  const statusLabel = !active ? 'Standby' : paused ? 'Next scan in 2s' : 'Live scanning'
+
   return (
     <div className="scanner-card card">
       <div className="scanner-card__head">
         <div>
-          <strong>Camera QR scanner</strong>
+          <div className="scanner-card__title-row">
+            <strong>Camera QR scanner</strong>
+            <span className={`scanner-status scanner-status--${statusTone}`}>
+              <span className="scanner-status__dot" aria-hidden="true" />
+              {statusLabel}
+            </span>
+          </div>
           <p className="muted small" style={{ margin: '2px 0 0' }}>
-            Point at an attendee&apos;s QR ticket. Ready for the next scan after 2 seconds.
+            Scan an attendee&apos;s QR ticket directly at the door.
           </p>
         </div>
-        <button
-          type="button"
-          className={`button button--small ${active ? 'button--secondary' : 'button--primary'}`}
-          onClick={() => setActive((v) => !v)}
-        >
-          {active ? 'Stop camera' : 'Open camera'}
-        </button>
+        {active && (
+          <button
+            type="button"
+            className="button button--secondary button--small"
+            onClick={() => setActive(false)}
+          >
+            Stop camera
+          </button>
+        )}
       </div>
 
       {cameraError && (
@@ -118,14 +129,46 @@ export default function QrScanner({ onScan, paused }) {
         </p>
       )}
 
-      {active && (
+      {!active ? (
+        <div className="scanner-idle">
+          <div className="scanner-idle__icon" aria-hidden="true">
+            <svg viewBox="0 0 40 40" width="36" height="36" fill="none">
+              <path d="M5 13V9a4 4 0 0 1 4-4h4M27 5h4a4 4 0 0 1 4 4v4M35 27v4a4 4 0 0 1-4 4h-4M13 35H9a4 4 0 0 1-4-4v-4" stroke="#0f766e" strokeWidth="2.5" strokeLinecap="round" />
+              <rect x="12" y="12" width="6" height="6" rx="1.2" fill="#0f766e" />
+              <rect x="22" y="12" width="6" height="6" rx="1.2" fill="#0f766e" />
+              <rect x="12" y="22" width="6" height="6" rx="1.2" fill="#0f766e" />
+              <rect x="22" y="22" width="6" height="6" rx="1.2" fill="#d97706" />
+            </svg>
+          </div>
+          <p className="scanner-idle__text">
+            Uses your rear camera on phones or webcam on laptops. Automatically resets 2 seconds after each scan.
+          </p>
+          <button
+            type="button"
+            className="button button--primary"
+            onClick={() => setActive(true)}
+          >
+            Open camera scanner
+          </button>
+        </div>
+      ) : (
         <div className="scanner-viewport">
           <video ref={videoRef} className="scanner-video" playsInline muted />
           <canvas ref={canvasRef} hidden />
-          <div className="scanner-frame" aria-hidden="true" />
-          {paused && (
+          <div className="scanner-corners" aria-hidden="true">
+            <span className="scanner-corner scanner-corner--tl" />
+            <span className="scanner-corner scanner-corner--tr" />
+            <span className="scanner-corner scanner-corner--bl" />
+            <span className="scanner-corner scanner-corner--br" />
+            {!paused && <span className="scanner-laser" />}
+          </div>
+          {paused ? (
             <div className="scanner-overlay" aria-live="polite">
               Next scan ready in a moment…
+            </div>
+          ) : (
+            <div className="scanner-hint" aria-hidden="true">
+              Align QR code inside the frame
             </div>
           )}
         </div>

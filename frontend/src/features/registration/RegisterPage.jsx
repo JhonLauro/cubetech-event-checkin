@@ -53,40 +53,52 @@ export default function RegisterPage() {
   return (
     <section className="narrow">
       <Link to={`/events/${event.id}`} className="back-link">← {event.title}</Link>
-      <h1>{waitlist ? 'Join the waitlist' : 'Register'}</h1>
-      <p className="muted">
-        {event.title} · {event.dateLabel} · {event.timeLabel}
-      </p>
 
-      {waitlist && (
-        <p className="alert alert--info">This event is full. You will get a waitlist number, and a confirmed ticket if a spot opens.</p>
-      )}
-      {!event.canRegister && !(waitlist && event.canJoinWaitlist) && (
-        <p className="alert alert--error" role="alert">Registration is not open for this event.</p>
-      )}
-
-      {formMessage && (
-        <div className="alert alert--error" role="alert">
-          <p>{formMessage.text}</p>
-          {formMessage.code === 'DUPLICATE_EMAIL' && <Link to="/tickets/find">Find my ticket</Link>}
-          {formMessage.code === 'EVENT_FULL' && <Link to={`/events/${event.id}/register?waitlist=1`}>Join the waitlist</Link>}
+      <div className="card">
+        <div className="event-summary-bar">
+          <div>
+            <strong>{event.title}</strong>
+            <p className="muted small" style={{ margin: '2px 0 0' }}>
+              {event.dateLabel} · {event.timeLabel}
+            </p>
+          </div>
+          <span className={`pill ${waitlist ? 'pill--yellow' : 'pill--blue'}`}>
+            {waitlist ? 'Waitlist' : 'Free registration'}
+          </span>
         </div>
-      )}
 
-      <form onSubmit={handleSubmit} noValidate className="form">
-        <TextField id="fullName" label="Full name" autoComplete="name" value={form.fullName}
-          onChange={update('fullName')} error={errors.fullName} />
-        <TextField id="email" label="Email" type="email" autoComplete="email" inputMode="email"
-          value={form.email} onChange={update('email')} error={errors.email} />
-        <TextField id="mobile" label="Mobile number" type="tel" autoComplete="tel" inputMode="numeric"
-          maxLength={11} placeholder="09171234567" hint="11 digits, starting with 09"
-          value={form.mobile} onChange={update('mobile')} error={errors.mobile} />
+        <h1 style={{ marginTop: 14 }}>{waitlist ? 'Join the waitlist' : 'Register'}</h1>
 
-        <button type="submit" className="button button--primary button--block"
-          disabled={submitting || !(event.canRegister || (waitlist && event.canJoinWaitlist))}>
-          {submitting ? 'Sending…' : waitlist ? 'Join the waitlist' : 'Register'}
-        </button>
-      </form>
+        {waitlist && (
+          <p className="alert alert--info">This event is full. You will get a waitlist number, and a confirmed ticket if a spot opens.</p>
+        )}
+        {!event.canRegister && !(waitlist && event.canJoinWaitlist) && (
+          <p className="alert alert--error" role="alert">Registration is not open for this event.</p>
+        )}
+
+        {formMessage && (
+          <div className="alert alert--error" role="alert">
+            <p>{formMessage.text}</p>
+            {formMessage.code === 'DUPLICATE_EMAIL' && <Link to="/tickets/find">Find my ticket</Link>}
+            {formMessage.code === 'EVENT_FULL' && <Link to={`/events/${event.id}/register?waitlist=1`}>Join the waitlist</Link>}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} noValidate className="form">
+          <TextField id="fullName" label="Full name" autoComplete="name" value={form.fullName}
+            onChange={update('fullName')} error={errors.fullName} />
+          <TextField id="email" label="Email" type="email" autoComplete="email" inputMode="email"
+            value={form.email} onChange={update('email')} error={errors.email} />
+          <TextField id="mobile" label="Mobile number" type="tel" autoComplete="tel" inputMode="numeric"
+            maxLength={11} placeholder="09171234567" hint="11 digits, starting with 09"
+            value={form.mobile} onChange={update('mobile')} error={errors.mobile} />
+
+          <button type="submit" className="button button--primary button--block"
+            disabled={submitting || !(event.canRegister || (waitlist && event.canJoinWaitlist))}>
+            {submitting ? 'Sending…' : waitlist ? 'Join the waitlist' : 'Register'}
+          </button>
+        </form>
+      </div>
     </section>
   )
 }

@@ -66,20 +66,34 @@ export default function CheckInPage() {
     submitTicketCode(code)
   }
 
+  const pct = counts && counts.registered > 0
+    ? Math.min(100, Math.round((counts.checkedIn / counts.registered) * 100))
+    : 0
+
   return (
     <section className="narrow">
-      <Link to="/staff" className="back-link">← Staff</Link>
-      <h1>Check-in</h1>
-      <p className="checkin-event">
-        <strong>{event.title}</strong>
-        <span className="muted">{event.dateLabel} · {event.timeLabel}</span>
-      </p>
+      <Link to="/staff" className="back-link">← Dashboard</Link>
 
-      {counts && (
-        <p className="checkin-counter" aria-live="polite">
-          <strong>{counts.checkedIn} / {counts.registered}</strong> checked in
-        </p>
-      )}
+      <div className="card checkin-summary">
+        <div className="event-card__top">
+          <div>
+            <p className="eyebrow">Door check-in</p>
+            <h1 style={{ marginBottom: 4 }}>{event.title}</h1>
+            <p className="muted small" style={{ margin: 0 }}>{event.dateLabel} · {event.timeLabel}</p>
+          </div>
+          {counts && (
+            <div className="checkin-summary__count" aria-live="polite">
+              <strong>{counts.checkedIn} / {counts.registered}</strong>
+              <span className="muted small">checked in</span>
+            </div>
+          )}
+        </div>
+        {counts && (
+          <div className="progress-track" aria-hidden="true">
+            <div className="progress-fill" style={{ width: `${pct}%` }} />
+          </div>
+        )}
+      </div>
 
       {!event.today && (
         <p className="alert alert--warning" role="alert">
@@ -91,19 +105,22 @@ export default function CheckInPage() {
 
       {result && <CheckInResultPanel result={result} />}
 
-      <form onSubmit={handleSubmit} className="form checkin-form" noValidate>
-        <div className={`field${error ? ' field--error' : ''}`}>
-          <label htmlFor="ticketCode">Or enter ticket code manually</label>
-          <input id="ticketCode" ref={inputRef} value={code} onChange={(e) => setCode(e.target.value)}
-            placeholder="Scan or type the code" autoComplete="off" autoCapitalize="characters"
-            spellCheck={false} enterKeyHint="go" aria-invalid={error ? 'true' : undefined}
-            aria-describedby={error ? 'ticketCode-error' : undefined} disabled={checking} />
-          {error && <p id="ticketCode-error" className="field__error">{error}</p>}
-        </div>
-        <button type="submit" className="button button--primary button--block" disabled={checking}>
-          {checking ? 'Checking…' : 'Check in'}
-        </button>
-      </form>
+      <div className="card" style={{ marginTop: 16 }}>
+        <p className="eyebrow">Manual fallback</p>
+        <form onSubmit={handleSubmit} className="form checkin-form" style={{ marginTop: 8 }} noValidate>
+          <div className={`field${error ? ' field--error' : ''}`}>
+            <label htmlFor="ticketCode">Enter or paste ticket code</label>
+            <input id="ticketCode" ref={inputRef} value={code} onChange={(e) => setCode(e.target.value)}
+              placeholder="e.g. CDM-7K3P9QX2MA" autoComplete="off" autoCapitalize="characters"
+              spellCheck={false} enterKeyHint="go" aria-invalid={error ? 'true' : undefined}
+              aria-describedby={error ? 'ticketCode-error' : undefined} disabled={checking} />
+            {error && <p id="ticketCode-error" className="field__error">{error}</p>}
+          </div>
+          <button type="submit" className="button button--primary button--block" disabled={checking}>
+            {checking ? 'Checking…' : 'Check in'}
+          </button>
+        </form>
+      </div>
     </section>
   )
 }

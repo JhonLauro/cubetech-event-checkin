@@ -82,26 +82,28 @@ export default function AttendeesPage() {
       {notice && <p className={`alert alert--${notice.tone}`} role="status">{notice.text}</p>}
 
       {isOrganizer && waitlisted > 0 && (
-        <div className="alert alert--info">
+        <div className="alert alert--info waitlist-banner">
           <p>
-            {waitlisted} {waitlisted === 1 ? 'person is' : 'people are'} on the waitlist.{' '}
-            {spotFree ? 'A spot is free.' : 'No spot is free yet.'}
+            <strong>{waitlisted} {waitlisted === 1 ? 'person is' : 'people are'} on the waitlist.</strong>{' '}
+            {spotFree ? 'A spot is free and ready to promote.' : 'No spot is free yet.'}
           </p>
-          <button type="button" className="button button--primary button--small" style={{ marginTop: 8 }}
+          <button type="button" className="button button--primary button--small"
             disabled={busy || !spotFree} onClick={() => run(`/staff/events/${eventId}/waitlist/promote`)}>
             Promote first on waitlist
           </button>
         </div>
       )}
 
-      <div className="attendee-tools">
-        <div className="field">
+      <div className="card toolbar-card">
+        <div className="field" style={{ flex: 1 }}>
           <label htmlFor="search">Search by name or ticket code</label>
           <input id="search" type="search" value={query} onChange={(e) => setQuery(e.target.value)}
             placeholder="e.g. Maria or CDM-7K3P" autoComplete="off" />
         </div>
+        <p className="muted small toolbar-card__count" aria-live="polite">
+          Showing <strong>{rows.length}</strong> of {data.attendees.length}
+        </p>
       </div>
-      <p className="muted" aria-live="polite">Showing {rows.length} of {data.attendees.length}</p>
 
       {rows.length === 0 ? (
         <p className="empty-state muted">{data.attendees.length === 0 ? 'No one has registered yet.' : 'No matches.'}</p>

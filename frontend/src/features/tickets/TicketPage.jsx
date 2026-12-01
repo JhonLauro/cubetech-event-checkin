@@ -13,10 +13,13 @@ export default function TicketPage() {
 
   if (!ticket) {
     return (
-      <section className="empty-state">
-        <h1>Find your ticket</h1>
-        <p>For your privacy, enter your ticket code and email to see your ticket.</p>
-        <Link to="/tickets/find" className="button button--primary">Find my ticket</Link>
+      <section className="narrow">
+        <Link to="/" className="back-link">← All events</Link>
+        <div className="card empty-state">
+          <h1>Find your ticket</h1>
+          <p className="muted">For your privacy, enter your ticket code and email to see your ticket.</p>
+          <Link to="/tickets/find" className="button button--primary">Find my ticket</Link>
+        </div>
       </section>
     )
   }

@@ -42,21 +42,24 @@ export default function FindTicketPage() {
   return (
     <section className="narrow">
       <Link to="/" className="back-link">← All events</Link>
-      <h1>Find my ticket</h1>
-      <p className="muted">Enter your ticket code and the email or mobile number you registered with.</p>
+      <div className="card">
+        <p className="eyebrow">Ticket lookup</p>
+        <h1>Find my ticket</h1>
+        <p className="muted">Enter your ticket code and the email or mobile number you registered with.</p>
 
-      {message && <p className="alert alert--error" role="alert">{message}</p>}
+        {message && <p className="alert alert--error" role="alert">{message}</p>}
 
-      <form onSubmit={handleSubmit} noValidate className="form">
-        <TextField id="ticketCode" label="Ticket code" placeholder="CDM-7K3P9QX2MA"
-          autoCapitalize="characters" autoComplete="off" spellCheck={false}
-          value={form.ticketCode} onChange={update('ticketCode')} error={errors.ticketCode} />
-        <TextField id="contact" label="Email or mobile number" autoComplete="email"
-          value={form.contact} onChange={update('contact')} error={errors.contact} />
-        <button type="submit" className="button button--primary button--block" disabled={searching}>
-          {searching ? 'Searching…' : 'Find ticket'}
-        </button>
-      </form>
+        <form onSubmit={handleSubmit} noValidate className="form">
+          <TextField id="ticketCode" label="Ticket code" placeholder="CDM-7K3P9QX2MA"
+            autoCapitalize="characters" autoComplete="off" spellCheck={false}
+            value={form.ticketCode} onChange={update('ticketCode')} error={errors.ticketCode} />
+          <TextField id="contact" label="Email or mobile number" autoComplete="email"
+            value={form.contact} onChange={update('contact')} error={errors.contact} />
+          <button type="submit" className="button button--primary button--block" disabled={searching}>
+            {searching ? 'Searching…' : 'Find ticket'}
+          </button>
+        </form>
+      </div>
     </section>
   )
 }

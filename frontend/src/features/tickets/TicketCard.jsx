@@ -1,13 +1,26 @@
+import { useState } from 'react'
 import QrCode from './QrCode.jsx'
 
 // The ticket as shown at the door. Only Confirmed and Checked-in tickets show a QR code:
 // waitlisted and cancelled tickets get a clear status instead, so they can't be used at the door.
 export default function TicketCard({ ticket }) {
   const hasQr = ticket.status === 'CONFIRMED' || ticket.status === 'CHECKED_IN'
+  const [copied, setCopied] = useState(false)
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard?.writeText(ticket.ticketCode)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1800)
+    } catch {
+      // Clipboard unavailable on insecure contexts; user can still read/select code.
+    }
+  }
 
   return (
     <article className="ticket" aria-label="Your ticket">
       <div className="ticket__head">
+        <p className="ticket__eyebrow">GatePass · Official Ticket</p>
         <p className="ticket__event">{ticket.eventTitle}</p>
         <p className="ticket__sub">{ticket.dateLabel} · {ticket.timeLabel}</p>
       </div>
@@ -15,10 +28,12 @@ export default function TicketCard({ ticket }) {
       <div className="ticket__body">
         {hasQr && (
           <div className="ticket__qr">
-            <QrCode value={ticket.ticketCode} />
+            <div className="ticket__qr-box">
+              <QrCode value={ticket.ticketCode} />
+            </div>
           </div>
         )}
-        {ticket.status === 'CHECKED_IN' && <p><span className="pill pill--green">Checked in</span></p>}
+        {ticket.status === 'CHECKED_IN' && <p style={{ margin: '10px 0 0' }}><span className="pill pill--green">Checked in</span></p>}
         {ticket.status === 'WAITLISTED' && (
           <div className="ticket__status alert--warning">
             <strong>You are #{ticket.waitlistPosition} on the waitlist</strong>
@@ -32,7 +47,12 @@ export default function TicketCard({ ticket }) {
           </div>
         )}
         <p className="ticket__code-label">Ticket code</p>
-        <p className="ticket__code">{ticket.ticketCode}</p>
+        <div className="ticket__code-row">
+          <p className="ticket__code">{ticket.ticketCode}</p>
+          <button type="button" className="button button--secondary button--small" onClick={handleCopy}>
+            {copied ? 'Copied' : 'Copy'}
+          </button>
+        </div>
       </div>
 
       <div className="ticket__tear" aria-hidden="true" />

@@ -2,6 +2,8 @@ import { Link, useParams } from 'react-router-dom'
 import { useApi } from '../../shared/useApi.js'
 import NotFoundPage from '../../shared/NotFoundPage.jsx'
 import AvailabilityBadge from './AvailabilityBadge.jsx'
+import DateTile from './DateTile.jsx'
+import { eventThumbnail } from './eventMedia.js'
 import { spotsText } from './eventText.js'
 
 const DISABLED_LABELS = {
@@ -21,48 +23,72 @@ export default function EventDetailsPage() {
   return (
     <article className="event-details">
       <Link to="/" className="back-link">← All events</Link>
-      <h1>{event.title}</h1>
-      <AvailabilityBadge event={event} />
 
-      <dl className="details-list">
-        <div>
-          <dt>Date</dt>
-          <dd>{event.dateLabel}</dd>
-        </div>
-        <div>
-          <dt>Time</dt>
-          <dd>{event.timeLabel}</dd>
-        </div>
-        <div>
-          <dt>Venue</dt>
-          <dd>{event.venue}</dd>
-        </div>
-        <div>
-          <dt>Spots</dt>
-          <dd>{spotsText(event)}</dd>
-        </div>
-      </dl>
+      <div className="card event-detail-card">
+        <img src={eventThumbnail(event.title)} alt="" className="event-detail-card__cover" />
 
-      <p className="event-details__description">{event.description}</p>
+        <div className="event-detail-card__body">
+          <div className="event-detail-card__head">
+            <DateTile iso={event.startsAt} />
+            <div className="event-detail-card__title-wrap">
+              <div className="event-card__top">
+                <h1>{event.title}</h1>
+                <AvailabilityBadge event={event} />
+              </div>
+              <p className="muted small" style={{ margin: '4px 0 0' }}>Free event · Cebu time (UTC+8)</p>
+            </div>
+          </div>
 
-      <div className="stack">
-        {event.canRegister ? (
-          <Link to={`/events/${event.id}/register`} className="button button--primary button--block">
-            Register
-          </Link>
-        ) : (
-          <button type="button" className="button button--primary button--block" disabled>
-            {DISABLED_LABELS[event.availability]}
-          </button>
-        )}
-        {event.canJoinWaitlist && (
-          <>
-            <Link to={`/events/${event.id}/register?waitlist=1`} className="button button--secondary button--block">
-              Join the waitlist
-            </Link>
-            <p className="muted small">If a spot opens, staff will confirm people from the waitlist in order.</p>
-          </>
-        )}
+          <dl className="details-grid">
+            <div className="details-grid__item">
+              <dt>Date</dt>
+              <dd>{event.dateLabel}</dd>
+            </div>
+            <div className="details-grid__item">
+              <dt>Time</dt>
+              <dd>{event.timeLabel} <span className="muted small">(Cebu time)</span></dd>
+            </div>
+            <div className="details-grid__item">
+              <dt>Venue</dt>
+              <dd>{event.venue}</dd>
+            </div>
+            <div className="details-grid__item">
+              <dt>Availability</dt>
+              <dd className={`event-card__spots--${event.availability.toLowerCase()}`}>
+                {spotsText(event)}
+              </dd>
+            </div>
+          </dl>
+
+          {event.description && (
+            <div className="event-detail-card__about">
+              <p className="eyebrow">About this event</p>
+              <p className="event-details__description">{event.description}</p>
+            </div>
+          )}
+
+          <div className="stack">
+            {event.canRegister ? (
+              <Link to={`/events/${event.id}/register`} className="button button--primary button--block">
+                Register for this event
+              </Link>
+            ) : (
+              <button type="button" className="button button--primary button--block" disabled>
+                {DISABLED_LABELS[event.availability]}
+              </button>
+            )}
+            {event.canJoinWaitlist && (
+              <>
+                <Link to={`/events/${event.id}/register?waitlist=1`} className="button button--secondary button--block">
+                  Join the waitlist
+                </Link>
+                <p className="muted small" style={{ margin: 0, textAlign: 'center' }}>
+                  If a spot opens, staff will confirm people from the waitlist in order.
+                </p>
+              </>
+            )}
+          </div>
+        </div>
       </div>
     </article>
   )
