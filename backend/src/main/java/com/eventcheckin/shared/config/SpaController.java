@@ -12,8 +12,8 @@ public class SpaController {
 
     @GetMapping(value = {
         "/",
-        "/events/{id}",
-        "/events/{id}/register",
+        "/events/{id:\\d+}",
+        "/events/{id:\\d+}/register",
         "/tickets/{*path}",
         "/staff",
         "/staff/{*path}"
