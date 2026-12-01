@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useApi } from '../../shared/useApi.js'
 import NotFoundPage from '../../shared/NotFoundPage.jsx'
@@ -15,14 +16,33 @@ const DISABLED_LABELS = {
 export default function EventDetailsPage() {
   const { eventId } = useParams()
   const { data: event, error, loading } = useApi(`/events/${eventId}`)
+  const [shared, setShared] = useState(false)
 
   if (loading) return <p className="muted">Loading event…</p>
   if (error?.status === 404) return <NotFoundPage message="This event does not exist or is not open to the public." />
   if (error) return <p className="alert alert--error" role="alert">Could not load this event. Please try again.</p>
 
+  const pct = event.capacity > 0 ? Math.min(100, Math.round((event.spotsTaken / event.capacity) * 100)) : 0
+  const fillTone = pct >= 100 ? 'red' : pct >= 80 ? 'amber' : 'teal'
+
+  async function handleShare() {
+    try {
+      await navigator.clipboard?.writeText(window.location.href)
+      setShared(true)
+      setTimeout(() => setShared(false), 2000)
+    } catch {
+      // Clipboard unavailable on insecure contexts
+    }
+  }
+
   return (
-    <article className="event-details">
-      <Link to="/" className="back-link">← All events</Link>
+    <article className="event-details fade-up">
+      <div className="page-head" style={{ marginBottom: 12 }}>
+        <Link to="/" className="back-link" style={{ marginBottom: 0 }}>← All events</Link>
+        <button type="button" className="button button--secondary button--small" onClick={handleShare}>
+          {shared ? 'Link copied ✓' : 'Share event'}
+        </button>
+      </div>
 
       <div className="card event-detail-card">
         <img src={eventThumbnail(event.title)} alt="" className="event-detail-card__cover" />
@@ -57,6 +77,9 @@ export default function EventDetailsPage() {
               <dd className={`event-card__spots--${event.availability.toLowerCase()}`}>
                 {spotsText(event)}
               </dd>
+              <div className="progress-track" style={{ marginTop: 8 }} aria-hidden="true">
+                <div className={`progress-fill progress-fill--${fillTone}`} style={{ width: `${pct}%` }} />
+              </div>
             </div>
           </dl>
 

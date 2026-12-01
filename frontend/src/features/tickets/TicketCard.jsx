@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import QRCode from 'qrcode'
 import QrCode from './QrCode.jsx'
 
 // The ticket as shown at the door. Only Confirmed and Checked-in tickets show a QR code:
@@ -6,6 +7,7 @@ import QrCode from './QrCode.jsx'
 export default function TicketCard({ ticket }) {
   const hasQr = ticket.status === 'CONFIRMED' || ticket.status === 'CHECKED_IN'
   const [copied, setCopied] = useState(false)
+  const [downloading, setDownloading] = useState(false)
 
   async function handleCopy() {
     try {
@@ -17,8 +19,21 @@ export default function TicketCard({ ticket }) {
     }
   }
 
+  async function handleDownloadQr() {
+    setDownloading(true)
+    try {
+      const url = await QRCode.toDataURL(ticket.ticketCode, { width: 600, margin: 3, errorCorrectionLevel: 'M' })
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `GatePass-${ticket.ticketCode}.png`
+      a.click()
+    } finally {
+      setDownloading(false)
+    }
+  }
+
   return (
-    <article className="ticket" aria-label="Your ticket">
+    <article className="ticket ticket--animate" aria-label="Your ticket">
       <div className="ticket__head">
         <p className="ticket__eyebrow">GatePass · Official Ticket</p>
         <p className="ticket__event">{ticket.eventTitle}</p>
@@ -49,8 +64,19 @@ export default function TicketCard({ ticket }) {
         <p className="ticket__code-label">Ticket code</p>
         <div className="ticket__code-row">
           <p className="ticket__code">{ticket.ticketCode}</p>
-          <button type="button" className="button button--secondary button--small" onClick={handleCopy}>
-            {copied ? 'Copied' : 'Copy'}
+          <button type="button" className="button button--secondary button--small no-print" onClick={handleCopy}>
+            {copied ? 'Copied ✓' : 'Copy'}
+          </button>
+        </div>
+
+        <div className="ticket__actions no-print">
+          {hasQr && (
+            <button type="button" className="button button--secondary button--small" onClick={handleDownloadQr} disabled={downloading}>
+              {downloading ? 'Saving…' : 'Download QR'}
+            </button>
+          )}
+          <button type="button" className="button button--secondary button--small" onClick={() => window.print()}>
+            Print ticket
           </button>
         </div>
       </div>

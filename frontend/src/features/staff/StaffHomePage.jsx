@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useApi } from '../../shared/useApi.js'
 import DateTile from '../events/DateTile.jsx'
@@ -9,14 +10,44 @@ const STATUS = {
   CLOSED: { label: 'Closed', tone: 'red' },
 }
 
-// Staff dashboard: each event with capacity, confirmed, waitlisted, cancelled, checked in and no-shows.
+const FILTERS = [
+  { id: 'ALL', label: 'All' },
+  { id: 'PUBLISHED', label: 'Published' },
+  { id: 'DRAFT', label: 'Draft' },
+  { id: 'CLOSED', label: 'Closed' },
+]
+
+// Staff dashboard: KPI summary, status filter pills, and per-event stats & actions.
 export default function StaffHomePage() {
   const { staff } = useAuth()
   const { data: events, error, loading } = useApi('/staff/events')
+  const [statusFilter, setStatusFilter] = useState('ALL')
   const isOrganizer = staff.role === 'ORGANIZER'
 
-  const upcoming = events?.filter((e) => !e.ended) ?? []
-  const past = events?.filter((e) => e.ended) ?? []
+  const summary = useMemo(() => {
+    const list = events ?? []
+    return {
+      totalEvents: list.length,
+      confirmed: list.reduce((sum, e) => sum + e.registered, 0),
+      checkedIn: list.reduce((sum, e) => sum + e.checkedIn, 0),
+      waitlisted: list.reduce((sum, e) => sum + e.waitlisted, 0),
+      byStatus: {
+        ALL: list.length,
+        PUBLISHED: list.filter((e) => e.status === 'PUBLISHED').length,
+        DRAFT: list.filter((e) => e.status === 'DRAFT').length,
+        CLOSED: list.filter((e) => e.status === 'CLOSED').length,
+      },
+    }
+  }, [events])
+
+  const filtered = useMemo(() => {
+    const list = events ?? []
+    if (statusFilter === 'ALL') return list
+    return list.filter((e) => e.status === statusFilter)
+  }, [events, statusFilter])
+
+  const upcoming = filtered.filter((e) => !e.ended)
+  const past = filtered.filter((e) => e.ended)
 
   return (
     <section className="wide">
@@ -34,21 +65,66 @@ export default function StaffHomePage() {
         {isOrganizer && <Link to="/staff/events/new" className="button button--primary">+ New event</Link>}
       </div>
 
+      {events && (
+        <>
+          <div className="totals">
+            <div className="total">
+              <span className="total__value">{summary.totalEvents}</span>
+              <span className="total__label">total events</span>
+            </div>
+            <div className="total">
+              <span className="total__value">{summary.confirmed}</span>
+              <span className="total__label">total confirmed</span>
+            </div>
+            <div className="total">
+              <span className="total__value">{summary.checkedIn}</span>
+              <span className="total__label">checked in</span>
+            </div>
+            <div className="total">
+              <span className="total__value">{summary.waitlisted}</span>
+              <span className="total__label">on waitlist</span>
+            </div>
+          </div>
+
+          <div className="card filter-bar" style={{ marginBottom: 8 }}>
+            <div className="filter-pills" role="tablist" aria-label="Filter events by status">
+              {FILTERS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={statusFilter === f.id}
+                  className={`filter-pill${statusFilter === f.id ? ' filter-pill--active' : ''}`}
+                  onClick={() => setStatusFilter(f.id)}
+                >
+                  <span>{f.label}</span>
+                  <span className="filter-pill__count">{summary.byStatus[f.id]}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+
       {loading && <p className="muted">Loading events…</p>}
       {error && <p className="alert alert--error" role="alert">{error.message}</p>}
 
       {events && (
         <>
           <h2 className="section-title">Upcoming and today</h2>
-          {upcoming.length === 0 && <p className="muted">No upcoming events.</p>}
+          {upcoming.length === 0 && <p className="muted">No upcoming events in this filter.</p>}
           <ul className="event-list">
-            {upcoming.map((event) => <EventCard key={event.id} event={event} isOrganizer={isOrganizer} />)}
+            {upcoming.map((event, idx) => (
+              <EventCard key={event.id} event={event} isOrganizer={isOrganizer} idx={idx} />
+            ))}
           </ul>
           {past.length > 0 && (
             <>
               <h2 className="section-title">Ended</h2>
               <ul className="event-list">
-                {past.map((event) => <EventCard key={event.id} event={event} isOrganizer={isOrganizer} />)}
+                {past.map((event, idx) => (
+                  <EventCard key={event.id} event={event} isOrganizer={isOrganizer} idx={idx} />
+                ))}
               </ul>
             </>
           )}
@@ -58,12 +134,12 @@ export default function StaffHomePage() {
   )
 }
 
-function EventCard({ event, isOrganizer }) {
+function EventCard({ event, isOrganizer, idx }) {
   const status = STATUS[event.status]
   const pct = event.registered > 0 ? Math.min(100, Math.round((event.checkedIn / event.registered) * 100)) : 0
 
   return (
-    <li className={`staff-event${event.ended ? ' event-card--ended' : ''}`}>
+    <li className={`staff-event fade-up${event.ended ? ' event-card--ended' : ''}`} style={{ animationDelay: `${Math.min(idx * 50, 200)}ms` }}>
       <div className="staff-event__head">
         {event.date && <DateTile iso={event.date} />}
         <div className="event-card__body">

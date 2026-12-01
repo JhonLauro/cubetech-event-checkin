@@ -3,7 +3,7 @@ import jsQR from 'jsqr'
 
 // Opens the phone/laptop camera and scans QR codes directly.
 // Pauses while `paused` is true (e.g. for ~2 seconds after a scan) then resumes automatically.
-export default function QrScanner({ onScan, paused }) {
+export default function QrScanner({ onScan, paused, soundEnabled, onToggleSound }) {
   const [active, setActive] = useState(false)
   const [cameraError, setCameraError] = useState(null)
   const videoRef = useRef(null)
@@ -104,7 +104,7 @@ export default function QrScanner({ onScan, paused }) {
           <div className="scanner-card__title-row">
             <strong>Camera QR scanner</strong>
             <span className={`scanner-status scanner-status--${statusTone}`}>
-              <span className="scanner-status__dot" aria-hidden="true" />
+              <span className={`scanner-status__dot${statusTone === 'live' ? ' scanner-status__dot--pulse' : ''}`} aria-hidden="true" />
               {statusLabel}
             </span>
           </div>
@@ -112,15 +112,25 @@ export default function QrScanner({ onScan, paused }) {
             Scan an attendee&apos;s QR ticket directly at the door.
           </p>
         </div>
-        {active && (
+        <div className="button-row">
           <button
             type="button"
             className="button button--secondary button--small"
-            onClick={() => setActive(false)}
+            onClick={onToggleSound}
+            aria-pressed={soundEnabled}
           >
-            Stop camera
+            {soundEnabled ? 'Sound on' : 'Muted'}
           </button>
-        )}
+          {active && (
+            <button
+              type="button"
+              className="button button--secondary button--small"
+              onClick={() => setActive(false)}
+            >
+              Stop camera
+            </button>
+          )}
+        </div>
       </div>
 
       {cameraError && (
@@ -164,7 +174,12 @@ export default function QrScanner({ onScan, paused }) {
           </div>
           {paused ? (
             <div className="scanner-overlay" aria-live="polite">
-              Next scan ready in a moment…
+              <div className="scanner-cooldown">
+                <span>Next scan ready in 2s…</span>
+                <div className="scanner-cooldown__track" aria-hidden="true">
+                  <div className="scanner-cooldown__bar" />
+                </div>
+              </div>
             </div>
           ) : (
             <div className="scanner-hint" aria-hidden="true">

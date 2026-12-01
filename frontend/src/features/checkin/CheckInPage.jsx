@@ -4,6 +4,16 @@ import { api } from '../../shared/api.js'
 import { useApi } from '../../shared/useApi.js'
 import CheckInResultPanel from './CheckInResultPanel.jsx'
 import QrScanner from './QrScanner.jsx'
+import { playScanTone } from './scanSound.js'
+
+const RECENT_TONE = {
+  CHECKED_IN: { label: 'Checked in', pill: 'green' },
+  ALREADY_CHECKED_IN: { label: 'Already in', pill: 'yellow' },
+  WAITLISTED: { label: 'Waitlisted', pill: 'red' },
+  CANCELLED: { label: 'Cancelled', pill: 'red' },
+  INVALID: { label: 'Invalid', pill: 'red' },
+  NOT_EVENT_DAY: { label: 'Wrong day', pill: 'red' },
+}
 
 // Door screen: scan a QR code with the camera or type/paste a ticket code as fallback.
 // Camera scans show the result for ~2 seconds and then automatically get ready for the next scan.
@@ -13,12 +23,20 @@ export default function CheckInPage() {
 
   const [code, setCode] = useState('')
   const [result, setResult] = useState(null)
+  const [resultKey, setResultKey] = useState(0)
+  const [recentScans, setRecentScans] = useState([])
   const [counts, setCounts] = useState(null)
   const [error, setError] = useState(null)
   const [checking, setChecking] = useState(false)
   const [scanCooldown, setScanCooldown] = useState(false)
+  const [soundOn, setSoundOn] = useState(true)
   const inputRef = useRef(null)
   const cooldownTimerRef = useRef(null)
+  const soundOnRef = useRef(soundOn)
+
+  useEffect(() => {
+    soundOnRef.current = soundOn
+  }, [soundOn])
 
   useEffect(() => {
     if (event) setCounts({ checkedIn: event.checkedIn, registered: event.registered })
@@ -44,8 +62,21 @@ export default function CheckInPage() {
     try {
       const response = await api(`/staff/events/${eventId}/checkins`, { method: 'POST', body: { ticketCode } })
       setResult(response)
+      setResultKey((k) => k + 1)
       setCounts({ checkedIn: response.checkedInCount, registered: response.registeredCount })
       setCode('')
+      if (soundOnRef.current) playScanTone(response.outcome)
+      const nowLabel = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })
+      setRecentScans((prev) => [
+        {
+          id: `${Date.now()}-${Math.random()}`,
+          outcome: response.outcome,
+          attendeeName: response.attendeeName,
+          ticketCode: response.ticketCode,
+          at: nowLabel,
+        },
+        ...prev.slice(0, 4),
+      ])
     } catch (err) {
       setResult(null)
       setError(err.status === 401 ? 'Your sign-in has expired. Please sign in again.' : err.message)
@@ -101,9 +132,14 @@ export default function CheckInPage() {
         </p>
       )}
 
-      <QrScanner onScan={(scanned) => submitTicketCode(scanned, { fromCamera: true })} paused={checking || scanCooldown} />
+      <QrScanner
+        onScan={(scanned) => submitTicketCode(scanned, { fromCamera: true })}
+        paused={checking || scanCooldown}
+        soundEnabled={soundOn}
+        onToggleSound={() => setSoundOn((s) => !s)}
+      />
 
-      {result && <CheckInResultPanel result={result} />}
+      {result && <CheckInResultPanel key={resultKey} result={result} />}
 
       <div className="card" style={{ marginTop: 16 }}>
         <p className="eyebrow">Manual fallback</p>
@@ -121,6 +157,26 @@ export default function CheckInPage() {
           </button>
         </form>
       </div>
+
+      {recentScans.length > 0 && (
+        <div className="card recent-scans" style={{ marginTop: 16 }}>
+          <p className="eyebrow">Recent scans this session</p>
+          <ul className="recent-scans__list">
+            {recentScans.map((item) => {
+              const tone = RECENT_TONE[item.outcome] ?? { label: item.outcome, pill: 'grey' }
+              return (
+                <li key={item.id} className="recent-scans__item">
+                  <div className="recent-scans__info">
+                    <strong>{item.attendeeName || item.ticketCode}</strong>
+                    <span className="muted small mono">{item.ticketCode} · {item.at}</span>
+                  </div>
+                  <span className={`pill pill--${tone.pill}`}>{tone.label}</span>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      )}
     </section>
   )
 }

@@ -11,7 +11,15 @@ const STATUS = {
   CANCELLED: { label: 'Cancelled', tone: 'red' },
 }
 
-// Staff view of everyone registered for one event: totals, search, actions, CSV export and activity.
+const STATUS_FILTERS = [
+  { id: 'ALL', label: 'All' },
+  { id: 'CONFIRMED', label: 'Confirmed' },
+  { id: 'CHECKED_IN', label: 'Checked in' },
+  { id: 'WAITLISTED', label: 'Waitlisted' },
+  { id: 'CANCELLED', label: 'Cancelled' },
+]
+
+// Staff view of everyone registered for one event: totals, status filters, search, actions, CSV export and activity.
 export default function AttendeesPage() {
   const { eventId } = useParams()
   const { staff } = useAuth()
@@ -19,17 +27,30 @@ export default function AttendeesPage() {
   const { data, error, loading, reload } = useApi(`/staff/events/${eventId}/attendees`)
   const activity = useApi(`/staff/events/${eventId}/activity`)
   const [query, setQuery] = useState('')
+  const [statusFilter, setStatusFilter] = useState('ALL')
   const [notice, setNotice] = useState(null)
   const [busy, setBusy] = useState(false)
+
+  const statusCounts = useMemo(() => {
+    const list = data?.attendees ?? []
+    return {
+      ALL: list.length,
+      CONFIRMED: list.filter((a) => a.status === 'CONFIRMED').length,
+      CHECKED_IN: list.filter((a) => a.status === 'CHECKED_IN').length,
+      WAITLISTED: list.filter((a) => a.status === 'WAITLISTED').length,
+      CANCELLED: list.filter((a) => a.status === 'CANCELLED').length,
+    }
+  }, [data])
 
   const rows = useMemo(() => {
     if (!data) return []
     const q = query.trim().toLowerCase()
-    if (!q) return data.attendees
-    return data.attendees.filter(
-      (a) => a.fullName.toLowerCase().includes(q) || a.ticketCode.toLowerCase().includes(q),
-    )
-  }, [data, query])
+    return data.attendees.filter((a) => {
+      if (statusFilter !== 'ALL' && a.status !== statusFilter) return false
+      if (!q) return true
+      return a.fullName.toLowerCase().includes(q) || a.ticketCode.toLowerCase().includes(q)
+    })
+  }, [data, query, statusFilter])
 
   if (loading) return <p className="muted">Loading attendees…</p>
   if (error) return <p className="alert alert--error" role="alert">{error.message}</p>
@@ -95,7 +116,22 @@ export default function AttendeesPage() {
       )}
 
       <div className="card toolbar-card">
-        <div className="field" style={{ flex: 1 }}>
+        <div className="filter-pills" role="tablist" aria-label="Filter attendees by status" style={{ width: '100%' }}>
+          {STATUS_FILTERS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              role="tab"
+              aria-selected={statusFilter === f.id}
+              className={`filter-pill${statusFilter === f.id ? ' filter-pill--active' : ''}`}
+              onClick={() => setStatusFilter(f.id)}
+            >
+              <span>{f.label}</span>
+              <span className="filter-pill__count">{statusCounts[f.id]}</span>
+            </button>
+          ))}
+        </div>
+        <div className="field" style={{ flex: 1, minWidth: 220 }}>
           <label htmlFor="search">Search by name or ticket code</label>
           <input id="search" type="search" value={query} onChange={(e) => setQuery(e.target.value)}
             placeholder="e.g. Maria or CDM-7K3P" autoComplete="off" />
