@@ -1,13 +1,16 @@
-# Event Registration & QR Check-in
+# GatePass — Event Registration & QR Check-in
 
 A full-stack event registration, ticketing, waitlist, and QR check-in web application built with **Spring Boot 3 (Java 17)**, **PostgreSQL + Flyway**, and **React + Vite**, organized using **vertical slice architecture**.
+
+- **Live Demo:** https://gatepass-event-checkin.onrender.com *(Hosted on Render's free tier — the first visit after idle may take ~60 seconds to wake up.)*
+- **Level Reached:** **Level 3** — All Level 1 & Level 2 requirements complete, plus **4 of 6 Level 3 items** (**#12** Camera QR scanning, **#13** Last-spot & check-in race safety, **#16** Roles & audit log, **#17** HTTPS deployment).
 
 ---
 
 ## Tech Stack
 
 - **Backend:** Java 17, Spring Boot 3.5.16 (Web, Data JPA, Validation, Security), Flyway, PostgreSQL
-- **Frontend:** React 19, React Router 7, Vite 6, `qrcode`
+- **Frontend:** React 19, React Router 7, Vite 6, `qrcode`, `jsqr`
 - **Tests:** JUnit / Spring Boot Test with Zonky Embedded PostgreSQL (no Docker required)
 
 ---
@@ -122,6 +125,14 @@ Managed via Flyway migrations (`V1__create_schema.sql`, `V2__level2.sql`). All t
 
 ---
 
+## Concurrency & Race Safety (Level 3 #13)
+
+- **Last-spot registration (`RegistrationService.register`):** Acquires a pessimistic row lock on the `events` row (`events.findByIdForUpdate` / `SELECT ... FOR UPDATE`) inside a `@Transactional` boundary before counting confirmed/checked-in spots and saving. Concurrent registrations for the same event serialize cleanly so only one attendee claims the final spot (verified by `LastSpotRaceTest`).
+- **Duplicate email prevention:** Checked in service logic and enforced at the database level via the partial unique index `registrations_one_active_email_per_event` (`WHERE status <> 'CANCELLED'`), catching `DataIntegrityViolationException` if two identical requests arrive at the same time.
+- **Concurrent check-in & cancel safety (`CheckInService.checkIn`):** Uses a single atomic conditional `UPDATE` (`registrations.checkInIfConfirmed`) that transitions `CONFIRMED` → `CHECKED_IN` only if the ticket is still `CONFIRMED`. If two staff devices scan the same ticket simultaneously (or a cancellation races with check-in), only one update affects 1 row; the other re-reads the current status and returns `Already checked in` (with the first timestamp) or `Cancelled`.
+
+---
+
 ## Acceptance Checklist
 
 ### Level 1 — Core Registration & QR Check-in
@@ -146,7 +157,9 @@ Managed via Flyway migrations (`V1__create_schema.sql`, `V2__level2.sql`). All t
 ### Additional Safeguards (Level 3 — 4 of 6 Complete)
 | # | Requirement | Status | Notes |
 |---|---|---|---|
-| 12 | Camera QR scanning (auto-ready after ~2s, manual fallback) | Pass | `QrScanner.jsx` (`jsqr`) on `CheckInPage.jsx` |
-| 13 | Concurrency / race safety on cancel vs. check-in & last-spot registration | Pass | Event row locks, atomic DB updates & `LastSpotRaceTest` |
+| 12 | Camera QR scanning (auto-ready after ~2s, manual fallback) | Pass | `QrScanner.jsx` (`jsqr`) on `CheckInPage.jsx`; verified on phone over HTTPS |
+| 13 | Concurrency / race safety on cancel vs. check-in & last-spot registration | Pass | Event row locks (`SELECT ... FOR UPDATE`), atomic DB updates & `LastSpotRaceTest` |
 | 16 | Role-based access control (`ORGANIZER` vs `DOOR_STAFF`) & audit logging | Pass | Server-enforced via Spring Security + `audit_logs` |
 | 17 | HTTPS Deployment | Pass | Deployed on Render (`https://gatepass-event-checkin.onrender.com`) |
+
+*Note: **#14** (random unguessable ticket codes are implemented, without endpoint rate limiting) and **#15** (email confirmation) are not claimed; 4 of 6 Level 3 items exceed the Level 3 requirement of 3.*
