@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../../shared/api.js'
 import { useApi } from '../../shared/useApi.js'
 import CheckInResultPanel from './CheckInResultPanel.jsx'
+import QrScanner from './QrScanner.jsx'
 
-// Door screen: type a ticket code (or use a USB/phone scanner that types it and presses Enter).
-// After each result the box clears and stays focused, ready for the next person.
+// Door screen: scan a QR code with the camera or type/paste a ticket code as fallback.
+// Camera scans show the result for ~2 seconds and then automatically get ready for the next scan.
 export default function CheckInPage() {
   const { eventId } = useParams()
   const { data: event, error: loadError, loading } = useApi(`/staff/events/${eventId}`)
@@ -15,7 +16,9 @@ export default function CheckInPage() {
   const [counts, setCounts] = useState(null)
   const [error, setError] = useState(null)
   const [checking, setChecking] = useState(false)
+  const [scanCooldown, setScanCooldown] = useState(false)
   const inputRef = useRef(null)
+  const cooldownTimerRef = useRef(null)
 
   useEffect(() => {
     if (event) setCounts({ checkedIn: event.checkedIn, registered: event.registered })
@@ -25,18 +28,19 @@ export default function CheckInPage() {
     if (!checking) inputRef.current?.focus()
   }, [checking, event])
 
-  if (loading) return <p className="muted">Loading event…</p>
-  if (loadError) return <p className="alert alert--error" role="alert">{loadError.message}</p>
+  useEffect(() => () => {
+    if (cooldownTimerRef.current) clearTimeout(cooldownTimerRef.current)
+  }, [])
 
-  async function handleSubmit(e) {
-    e.preventDefault()
-    const ticketCode = code.trim()
+  const submitTicketCode = useCallback(async (rawCode, { fromCamera = false } = {}) => {
+    const ticketCode = rawCode.trim()
     if (!ticketCode) {
       setError('Enter or scan a ticket code.')
       return
     }
     setError(null)
     setChecking(true)
+    if (fromCamera) setScanCooldown(true)
     try {
       const response = await api(`/staff/events/${eventId}/checkins`, { method: 'POST', body: { ticketCode } })
       setResult(response)
@@ -47,7 +51,19 @@ export default function CheckInPage() {
       setError(err.status === 401 ? 'Your sign-in has expired. Please sign in again.' : err.message)
     } finally {
       setChecking(false)
+      if (fromCamera) {
+        if (cooldownTimerRef.current) clearTimeout(cooldownTimerRef.current)
+        cooldownTimerRef.current = setTimeout(() => setScanCooldown(false), 2000)
+      }
     }
+  }, [eventId])
+
+  if (loading) return <p className="muted">Loading event…</p>
+  if (loadError) return <p className="alert alert--error" role="alert">{loadError.message}</p>
+
+  function handleSubmit(e) {
+    e.preventDefault()
+    submitTicketCode(code)
   }
 
   return (
@@ -71,9 +87,13 @@ export default function CheckInPage() {
         </p>
       )}
 
+      <QrScanner onScan={(scanned) => submitTicketCode(scanned, { fromCamera: true })} paused={checking || scanCooldown} />
+
+      {result && <CheckInResultPanel result={result} />}
+
       <form onSubmit={handleSubmit} className="form checkin-form" noValidate>
         <div className={`field${error ? ' field--error' : ''}`}>
-          <label htmlFor="ticketCode">Ticket code</label>
+          <label htmlFor="ticketCode">Or enter ticket code manually</label>
           <input id="ticketCode" ref={inputRef} value={code} onChange={(e) => setCode(e.target.value)}
             placeholder="Scan or type the code" autoComplete="off" autoCapitalize="characters"
             spellCheck={false} enterKeyHint="go" aria-invalid={error ? 'true' : undefined}
@@ -84,8 +104,6 @@ export default function CheckInPage() {
           {checking ? 'Checking…' : 'Check in'}
         </button>
       </form>
-
-      {result && <CheckInResultPanel result={result} />}
     </section>
   )
 }

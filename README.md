@@ -143,8 +143,10 @@ Managed via Flyway migrations (`V1__create_schema.sql`, `V2__level2.sql`). All t
 | 10 | Staff dashboard counts (capacity, confirmed, waitlisted, cancelled, checked-in, no-shows) & Excel-safe CSV export | Pass | `Level2Test`, `AttendeeListTest` |
 | 11 | Undo check-in with audit/activity log | Pass | `Level2Test` |
 
-### Additional Safeguards (Level 3 Extras)
+### Additional Safeguards (Level 3 — 4 of 6 Complete)
 | # | Requirement | Status | Notes |
 |---|---|---|---|
-| 13 | Concurrency / race safety on cancel vs. check-in & last-spot registration | Pass | Atomic DB updates & `LastSpotRaceTest` |
-| 16 | Role-based access control (`ORGANIZER` vs `DOOR_STAFF`) & audit logging | Pass | Server-enforced via Spring Security |
+| 12 | Camera QR scanning (auto-ready after ~2s, manual fallback) | Pass | `QrScanner.jsx` (`jsqr`) on `CheckInPage.jsx` |
+| 13 | Concurrency / race safety on cancel vs. check-in & last-spot registration | Pass | Event row locks, atomic DB updates & `LastSpotRaceTest` |
+| 16 | Role-based access control (`ORGANIZER` vs `DOOR_STAFF`) & audit logging | Pass | Server-enforced via Spring Security + `audit_logs` |
+| 17 | HTTPS Deployment | Pass | Deployed on Render (`https://gatepass-event-checkin.onrender.com`) |
